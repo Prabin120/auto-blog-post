@@ -1,0 +1,15 @@
+services:
+  seo-agent:
+    build: .
+    container_name: seo-agent-daily
+    ports:
+      - "8010:8010"
+    environment:
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    volumes:
+      - ./blog-posts:/app/blog-posts
+      - ./uploaded-blogs:/app/uploaded-blogs
+      - ./logs:/app/logs
+    restart: unless-stopped

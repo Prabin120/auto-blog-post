@@ -1,0 +1,29 @@
+[project]
+name = "blog_post_ai"
+version = "0.1.0"
+description = "blog-post-ai using crewAI"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[google-genai,tools]==1.7.2",
+    "litellm>=1.75.3",
+    "pydantic[email]>=2.11.10",
+    "python-dotenv>=1.1.1",
+    "requests>=2.32.5",
+    "schedule>=1.2.2",
+]
+
+[project.scripts]
+blog_post_ai = "blog_post_ai.main:run"
+run_crew = "blog_post_ai.main:run"
+train = "blog_post_ai.main:train"
+replay = "blog_post_ai.main:replay"
+test = "blog_post_ai.main:test"
+run_with_trigger = "blog_post_ai.main:run_with_trigger"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
