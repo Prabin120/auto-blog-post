@@ -1,0 +1,150 @@
+research_task:
+  description: >
+    You are tasked with identifying the 3 most impactful emerging trends in {main_topic}
+    as of {current_date}.
+
+    Follow this methodology:
+    1. **Initial Scan**: Use web search to identify 10+ potential trending topics.
+       Look for recent news, GitHub trending repos, HackerNews discussions, and VC
+       funding announcements.
+    2. **Filter & Prioritize**: Narrow down to the 3 topics with the highest:
+       - Search volume / interest (Google Trends proxy)
+       - Recency (published within last 30 days preferred)
+       - Technical depth (not surface-level buzzwords)
+    3. **Research Each Topic**: For each of the 3 topics, collect:
+       - 2-3 key statistics or quotes from credible sources
+       - **MANDATORY**: Find at least 1 high-quality image URL to serve as a 'Cover Image'.
+         - Priority 1: Official diagrams or product screenshots (GitHub, Documentation).
+         - Priority 2: High-quality, copyright-safe abstract tech/AI images (Unsplash, Pexels) if no official diagram is available.
+         - Ensure the URL is a direct link to the image (ending in .jpg, .png, .webp).
+       - Code snippet ideas if the topic involves programming
+
+    **Important Constraints:**
+    - Do NOT include topics that are older than 60 days unless they are evergreen.
+    - Do NOT include generic topics like "AI is growing" or "Cloud computing is popular".
+    - Each topic must be specific enough to write a 1000-word deep-dive blog post.
+  expected_output: >
+    A Python list containing exactly 3 strings. Each string is a specific,
+    actionable topic title suitable for a technical blog post.
+
+    Example format:
+    ["DeepSeek R1: Open-Source Reasoning Model Benchmark Analysis",
+     "Agentic AI Workflows: Building Multi-Agent Systems with CrewAI",
+     "Rust vs Go in 2025: Performance Benchmarks for Backend APIs"]
+  agent: researcher
+
+writing_task:
+  description: >
+    Write a comprehensive, publication-ready blog post about: {sub_topic}.
+    Context: {context}
+
+    Follow this structure:
+    1. **Title & Meta** (internal use):
+       - Craft a compelling, SEO-friendly title (60-70 characters ideal)
+       - Identify 5-8 relevant tags/keywords
+       - Assign to one category: Tutorial, Guide, News, Analysis, or Opinion
+
+    2. **Introduction** (100-150 words):
+       - Hook the reader with a surprising fact or provocative question
+       - Clearly state what the reader will learn
+       - Establish your authority on the topic
+
+    3. **Body Sections** (divide into sections):
+       - Use H2 headers for main sections, H3 for subsections
+       - Include bullet points for scannable content
+       - **Code Examples**: If the topic is technical, include 1-2 working code
+         snippets with explanatory comments. Use Python, JavaScript, or shell commands.
+       - **Images (MANDATORY)**: You MUST include at least one image.
+         - Place the best "Cover Image" provided by the researcher immediately after the Introduction.
+         - Use Markdown syntax: `![Alt Text](URL)`.
+         - Ensure the image is relevant (either a specific diagram or a thematic abstract tech image).
+
+    4. **Conclusion** (100-150 words):
+       - Summarize key takeaways
+       - Include a call-to-action (try a tool, read more, comment)
+
+    **Quality Guidelines:**
+    - Write for a technical audience (senior developers, tech leads)
+    - Avoid fluff, jargon for jargon's sake, or unsupported claims
+    - Every statistic must come from the research phase
+    - Code must be syntactically correct and runnable
+  expected_output: >
+    A complete blog post in Markdown format with the following structure:
+
+    # [Title]
+
+    **Author:** [Name]
+    **Category:** [Category]
+    **Tags:** [tag1, tag2, tag3, ...]
+
+    [Introduction paragraph]
+
+    ## [Section 1 Heading]
+    [Content with code blocks and/or images if applicable]
+
+    ## [Section 2 Heading]
+    [Content...]
+
+    ## Conclusion
+    [Summary and CTA]
+  agent: writer
+
+styling_task:
+  description: >
+    Transform the provided Markdown blog post into a JSON object ready for
+    database insertion. The HTML content must match the visual quality of
+    premium tech blogs (Vercel, Linear, Stripe).
+
+    **Step 1: Parse the Markdown**
+    - Extract: title, author, category, tags from the frontmatter-style headers
+    - Generate a URL-friendly slug from the title (lowercase, hyphens, max 60 chars)
+
+    **Step 2: Convert Content to Tailwind-Styled HTML**
+    **Visual Context:** This HTML will be rendered inside a dark mode container with background color `#18181b` (zinc-900). 
+    - Ensure all text uses light colors (e.g., `text-gray-100`, `text-gray-300`) for readability.
+    - Avoid `text-gray-900` or black text as it will be invisible.
+    
+    Apply these styles:
+    - **Container**: `<div class="max-w-3xl mx-auto px-4 py-12">`
+    - **H1 Title**: `text-4xl md:text-5xl font-bold text-gray-100 mb-6 leading-tight`
+    - **H2 Headings**: `text-2xl md:text-3xl font-semibold text-gray-100 mt-12 mb-4`
+    - **Paragraphs**: `text-lg text-gray-300 leading-relaxed mb-6`
+    - **Lists**: `list-disc pl-6 mb-6 space-y-2 text-gray-700`
+    - **Images**: `<img class="rounded-xl shadow-lg my-8 w-full object-cover" src="..." alt="...">`
+    - **Code Blocks**:
+      ```html
+      <div class="relative group my-8">
+        <button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)"
+                class="absolute top-3 right-3 px-3 py-1 text-xs font-medium text-gray-400
+                       bg-gray-800 rounded-md opacity-0 group-hover:opacity-100 transition
+                       hover:text-white hover:bg-gray-700">
+          Copy
+        </button>
+        <pre class="bg-gray-900 text-gray-100 rounded-lg p-4 overflow-x-auto text-sm">
+          <code>[CODE HERE]</code>
+        </pre>
+      </div>
+      ```
+
+    **Step 3: Assemble JSON Object**
+    Structure:
+    {
+      "title": "String",
+      "slug": "string-from-title",
+      "author": "String",
+      "content": "Full HTML string",
+      "category": "String",
+      "tags": ["tag1", "tag2"],
+      "featured": false,
+      "status": "draft"
+    }
+
+    **Critical Requirements:**
+    - Output ONLY the raw JSON object. No markdown code fences. No explanation.
+    - The `content` field must be a single properly escaped string.
+    - All internal quotes in HTML must be escaped properly for JSON.
+    - **CRITICAL:** Ensure all newlines in the HTML string are escaped as `\n`. Real newlines will break the JSON.
+  expected_output: >
+    A single, valid JSON object that can be parsed by JSON.parse() without errors.
+    The content field contains the fully styled HTML as a string.
+  agent: html_stylist
