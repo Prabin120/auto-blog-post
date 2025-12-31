@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install uv
 
 # Copy dependency files first for caching
-COPY pyproject.toml .python-version ./
+COPY pyproject.toml ./
 
 # Install dependencies using uv
 # --system installs into the system python, avoiding venv complexity inside docker
