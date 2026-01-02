@@ -145,6 +145,7 @@ styling_task:
     - Output ONLY the raw JSON object. No markdown code fences. No explanation.
     - The `content` field must be a single properly escaped string.
     - Don't include title in the content field. Take content field as a component which will appear below the title.
+    - Create HTML tables instead of markdown tables.
     - All internal quotes in HTML must be escaped properly for JSON.
     - **CRITICAL:** Ensure all newlines in the HTML string are escaped as `\n`. Real newlines will break the JSON.
   expected_output: >
