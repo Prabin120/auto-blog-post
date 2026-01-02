@@ -1,10 +1,18 @@
+import json
+import os
+import sys
 import time
 import schedule
 import subprocess
 import threading
 import logging
+from datetime import datetime
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from src.blog_post_ai.notifications import send_telegram_message
+
+# Add src to path
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+
+from blog_post_ai.notifications import send_telegram_message
 
 # Configure logging
 logging.basicConfig(
@@ -13,9 +21,25 @@ logging.basicConfig(
 )
 logger = logging.getLogger("DailyScheduler")
 
+STATUS_FILE = "logs/scheduler_status.json"
+
+def save_status(status, blogs_count=0):
+    try:
+        os.makedirs("logs", exist_ok=True)
+        with open(STATUS_FILE, 'w') as f:
+            json.dump({
+                "last_run": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "status": status,
+                "blogs_count": blogs_count
+            }, f)
+    except Exception as e:
+        logger.error(f"Failed to save status: {e}")
+
 def job():
     logger.info("⏰ Starting Daily SEO Agent Job...")
+    save_status("Running")
     send_telegram_message("🤖 **Daily SEO Agent Started**\nStarting research and content generation...")
+
     
     try:
         # 1. Run Crew
@@ -24,6 +48,7 @@ def job():
         
         if result.returncode != 0:
             logger.error(f"❌ Crew execution failed: {result.stderr}")
+            save_status("Failed (Crew)")
             send_telegram_message(f"❌ **Crew Execution Failed**\nLogs:\n```\n{result.stderr[-400:]}\n```")
             return
             
@@ -38,10 +63,14 @@ def job():
         
         if upload_result.returncode != 0:
             logger.error(f"❌ Upload script failed: {upload_result.stderr}")
+            save_status("Failed (Upload)")
             send_telegram_message(f"❌ **Upload Logic Failed**\nLogs:\n```\n{upload_result.stderr[-400:]}\n```")
+        else:
+            save_status("Success")
             
     except Exception as e:
         logger.error(f"🔥 Critical Job Error: {e}")
+        save_status(f"Error: {str(e)}")
         send_telegram_message(f"🔥 **Critical Scheduler Error**: {e}")
 
 # --- Health Check Server (Port 8010) ---

@@ -5,10 +5,11 @@ from typing import List
 from crewai_tools import SerperDevTool
 import dotenv, os
 from pathlib import Path
-from blog_post_ai.models import BlogPost
+from .models import BlogPost
 
 # Load environment variables from the root .env file
-env_path = Path(__file__).resolve().parent.parent.parent.parent / '.env'
+# Root is 3 levels up from this file: src/blog_post_ai/crew.py
+env_path = Path(__file__).resolve().parent.parent.parent / '.env'
 dotenv.load_dotenv(dotenv_path=env_path)
 
 if not os.getenv("SERPER_API_KEY"):
@@ -73,6 +74,24 @@ class BlogPostAi():
             llm=html_stylist_llm # Using DeepSeek for styling
         )
 
+    @agent
+    def linkedin_manager(self) -> Agent:
+        return Agent(
+            config=self.agents_config['linkedin_manager'], # type: ignore[index]
+            verbose=True,
+            llm=writing_llm,
+            # Tools added dynamically in handler with user_id
+        )
+
+    @agent
+    def intent_orchestrator(self) -> Agent:
+        return Agent(
+            config=self.agents_config['intent_orchestrator'], # type: ignore[index]
+            verbose=True,
+            llm=research_llm,
+            # Tools added dynamically in handler logic
+        )
+
     @task
     def research_task(self) -> Task:
         return Task(
@@ -91,6 +110,18 @@ class BlogPostAi():
             config=self.tasks_config['styling_task'], # type: ignore[index]
             output_pydantic=BlogPost,
             output_file='blogs.json'
+        )
+
+    @task
+    def linkedin_post_task(self) -> Task:
+        return Task(
+            config=self.tasks_config['linkedin_post_task'], # type: ignore[index]
+        )
+
+    @task
+    def intent_classification_task(self) -> Task:
+        return Task(
+            config=self.tasks_config['intent_classification_task'], # type: ignore[index]
         )
 
     @crew
@@ -113,4 +144,24 @@ class BlogPostAi():
             process=Process.sequential,
             verbose=True,
             max_rpm=10
+        )
+
+    @crew
+    def linkedin_crew(self) -> Crew:
+        """Creates the LinkedIn Posting Crew"""
+        return Crew(
+            agents=[self.linkedin_manager()],
+            tasks=[self.linkedin_post_task()],
+            process=Process.sequential,
+            verbose=True
+        )
+
+    @crew
+    def intent_crew(self) -> Crew:
+        """Creates the Intent Orchestration Crew"""
+        return Crew(
+            agents=[self.intent_orchestrator()],
+            tasks=[self.intent_classification_task()],
+            process=Process.sequential,
+            verbose=True
         )

@@ -11,6 +11,7 @@ dependencies = [
     "python-dotenv>=1.1.1",
     "requests>=2.32.5",
     "schedule>=1.2.2",
+    "python-telegram-bot>=21.0",
 ]
 
 [project.scripts]
@@ -19,7 +20,7 @@ run_crew = "blog_post_ai.main:run"
 train = "blog_post_ai.main:train"
 replay = "blog_post_ai.main:replay"
 test = "blog_post_ai.main:test"
-run_with_trigger = "blog_post_ai.main:run_with_trigger"
+bot = "blog_post_ai.master_bot:run_master_bot"
 
 [build-system]
 requires = ["hatchling"]

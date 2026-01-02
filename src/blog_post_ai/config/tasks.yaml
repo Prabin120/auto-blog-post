@@ -58,6 +58,8 @@ writing_task:
          - Place the best "Cover Image" provided by the researcher immediately after the Introduction.
          - Use Markdown syntax: `![Alt Text](URL)`.
          - Ensure the image is relevant (either a specific diagram or a thematic abstract tech image).
+       - Ensure of rich content with clear understanding of the topic. User should able to understand the topic by reading the content.
+       - content length should be more than 1000 words, add content as much as possible.
 
     4. **Conclusion** (100-150 words):
        - Summarize key takeaways
@@ -132,7 +134,7 @@ styling_task:
       "title": "String",
       "slug": "string-from-title",
       "author": "String",
-      "content": "Full HTML string",
+      "content": "Full HTML string without title",
       "category": "String",
       "tags": ["tag1", "tag2"],
       "featured": false,
@@ -142,9 +144,60 @@ styling_task:
     **Critical Requirements:**
     - Output ONLY the raw JSON object. No markdown code fences. No explanation.
     - The `content` field must be a single properly escaped string.
+    - Don't include title in the content field. Take content field as a component which will appear below the title.
     - All internal quotes in HTML must be escaped properly for JSON.
     - **CRITICAL:** Ensure all newlines in the HTML string are escaped as `\n`. Real newlines will break the JSON.
   expected_output: >
     A single, valid JSON object that can be parsed by JSON.parse() without errors.
     The content field contains the fully styled HTML as a string.
   agent: html_stylist
+
+linkedin_post_task:
+  description: >
+    Generate a high-impact LinkedIn post about {topic}.
+    
+    Context from ongoing conversation:
+    {context}
+    
+    Guidelines:
+    1. **Hook**: Start with a strong first sentence that grabs attention.
+    2. **Context**: Briefly explain why this topic matters right now.
+    3. **Value**: Provide 3-4 bulleted bullet points of value or insights.
+    4. **Formatting**: Use plenty of white space between paragraphs for readability. 
+       Do not use excessive emojis, but use them strategically to draw attention.
+    5. **Call to Action**: End with a question or a clear call-to-action to 
+       encourage comments.
+    6. **Hashtags**: Include 3-5 relevant hashtags at the bottom.
+    
+    If you are unsure about any specific technical details of the topic, 
+    use the 'ask_user_for_verification' tool to get clarification from the user.
+  expected_output: >
+    The draft LinkedIn post content (plain text with markdown for bolding/bullet points).
+  agent: linkedin_manager
+
+intent_classification_task:
+  description: >
+    Analyze the user's message: "{message}"
+    Context: {context}
+
+    Your goal is to classify this message into exactly one of these intents:
+    1. linkedin_post - User wants to create/post to LinkedIn.
+    2. blog_generation - User wants to generate a blog post.
+    3. status_check - User wants to check system status or blog stats.
+    4. general_question - User has a general question or just wants to chat.
+    5. unclear - Despite your best efforts, the intent is still ambiguous.
+
+    If the intent is not 100% clear from the message and context, you MUST use 
+    the 'ask_user_for_verification' tool to ask the user to clarify.
+
+    Once clear, extract the 'topic' if relevant.
+  expected_output: >
+    A JSON object containing:
+    {
+      "intent": "...",
+      "confidence": 0.95,
+      "topic": "...",
+      "reasoning": "..."
+    }
+  agent: intent_orchestrator
+

@@ -41,7 +41,10 @@ def login(email, password):
         return None
 
 import shutil
-from src.blog_post_ai.notifications import send_telegram_message
+import sys
+# Add src to path
+sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+from blog_post_ai.notifications import send_telegram_message
 
 def upload_blogs(directory):
     email = os.getenv("ADMIN_EMAIL")

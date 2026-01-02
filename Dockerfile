@@ -27,5 +27,5 @@ COPY . .
 # Expose health check port
 EXPOSE 8010
 
-# Run the scheduler
-CMD ["python", "run_daily.py"]
+# Run the supervisor (Bot + Scheduler)
+CMD ["python", "supervisor.py"]

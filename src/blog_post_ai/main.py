@@ -3,7 +3,8 @@ import sys
 import warnings
 from datetime import datetime
 from pathlib import Path
-from blog_post_ai.crew import BlogPostAi
+from .crew import BlogPostAi
+from .master_bot import run_master_bot
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
@@ -157,4 +158,25 @@ def test():
         raise Exception(f"An error occurred while testing the crew: {e}")
 
 if __name__ == "__main__":
-    run()
+    # Check for command line arguments
+    if len(sys.argv) > 1:
+        command = sys.argv[1].lower()
+        
+        if command == "bot":
+            # Run Master Bot mode
+            print("🤖 Starting Master SEO Bot...")
+            run_master_bot()
+        elif command == "train":
+            train()
+        elif command == "replay":
+            replay()
+        elif command == "test":
+            test()
+        else:
+            print(f"Unknown command: {command}")
+            print("Available commands: bot, train, replay, test")
+            print("Run without arguments for blog generation mode")
+    else:
+        # Default: Run blog generation
+        run()
+
