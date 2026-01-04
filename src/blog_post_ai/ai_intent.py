@@ -28,7 +28,7 @@ class AIIntentDetector:
     
     def detect_intent(self, message: str, user_id: int, context: Optional[List[Dict]] = None) -> IntentResult:
         """
-        Detect user intent using the Intent Orchestrator Agent.
+        Detect user intent using AI-powered classification with fallback to patterns.
         
         Args:
             message: User's message
@@ -38,71 +38,77 @@ class AIIntentDetector:
         Returns:
             IntentResult with detected intent and metadata
         """
-        # Format context
-        context_str = "None"
-        if context:
-            context_str = "\n".join([
-                f"{msg['role']}: {msg['content']}" 
-                for msg in context[-3:]
-            ])
-        
         try:
-            from .crew import BlogPostAi
-            from .tools.telegram_tool import AskUserTool
+            # Use simple LLM call for intent classification
+            from crewai import LLM
             
-            # Initialize crew
-            crew_instance = BlogPostAi()
-            
-            # Get the orchestrator agent and set its tool with user_id
-            orchestrator = crew_instance.intent_orchestrator()
-            orchestrator.tools = [AskUserTool(user_id=user_id)]
-            
-            # Create local crew
-            local_crew = crew_instance.intent_crew()
-            local_crew.agents = [orchestrator]
-            
-            # Run the agentic classification
-            # Note: In the master bot, this should ideally be run in an executor
-            # but we'll assume the caller handles the async part or we'll wrap it.
-            result = local_crew.kickoff(inputs={
-                "message": message,
-                "context": context_str
-            })
-            
-            response_text = str(result)
-            
-            # Try to parse JSON from the agent's output
-            # Agents sometimes wrap JSON in markdown or add commentary
-            json_str = response_text.strip()
-            if "```json" in json_str:
-                json_str = json_str.split("```json")[1].split("```")[0].strip()
-            elif "```" in json_str:
-                json_str = json_str.split("```")[1].split("```")[0].strip()
-            
-            # Find the first { and last } if it's still messy
-            start = json_str.find('{')
-            end = json_str.rfind('}')
-            if start != -1 and end != -1:
-                json_str = json_str[start:end+1]
-
-            result_data = json.loads(json_str)
-            
-            intent = result_data.get("intent", "unclear")
-            confidence = float(result_data.get("confidence", 0.5))
-            topic = result_data.get("topic")
-            reasoning = result_data.get("reasoning")
-            
-            logger.info(f"Agentic Intent: {intent} (conf: {confidence})")
-            
-            return IntentResult(
-                intent=intent,
-                confidence=confidence,
-                topic=topic,
-                reasoning=reasoning
+            # Initialize LLM
+            llm = LLM(
+                model="openrouter/xiaomi/mimo-v2-flash:free",
+                api_key=os.getenv("OPENROUTER_API_KEY"),
+                temperature=0.1  # Low temperature for consistent results
             )
             
+            # Create prompt for intent classification
+            prompt = f"""Classify the user intent and return ONLY JSON.
+
+User message: "{message}"
+
+Available intents:
+- linkedin_post: User wants to create and post to LinkedIn
+- linkedin_direct_post: User provides exact text to post on LinkedIn  
+- blog_generation: User wants to generate a blog post
+- status_check: User wants to check system status
+- general_question: General conversation or question
+- unclear: Intent is not clear
+
+Return JSON format: {{"intent": "intent_name", "confidence": 0.9, "topic": "extracted_topic", "reasoning": "brief explanation"}}"""
+
+            # Get AI response
+            response = llm.call(prompt)
+            
+            # Parse JSON response
+            try:
+                # Clean up response
+                json_str = response.strip()
+                if "```json" in json_str:
+                    json_str = json_str.split("```json")[1].split("```")[0].strip()
+                elif "```" in json_str:
+                    json_str = json_str.split("```")[1].split("```")[0].strip()
+                
+                # Find JSON object
+                start = json_str.find('{')
+                end = json_str.rfind('}')
+                if start != -1 and end != -1:
+                    json_str = json_str[start:end+1]
+                
+                result_data = json.loads(json_str)
+                
+                intent = result_data.get("intent", "unclear")
+                confidence = float(result_data.get("confidence", 0.5))
+                topic = result_data.get("topic")
+                reasoning = result_data.get("reasoning")
+                
+                # Validate intent
+                if intent not in self.INTENTS:
+                    intent = "unclear"
+                    confidence = 0.3
+                
+                logger.info(f"AI Intent: {intent} (conf: {confidence})")
+                
+                return IntentResult(
+                    intent=intent,
+                    confidence=confidence,
+                    topic=topic,
+                    reasoning=reasoning
+                )
+                
+            except json.JSONDecodeError as e:
+                logger.error(f"JSON parsing failed: {e}")
+                return self._fallback_detection(message)
+                
         except Exception as e:
-            logger.error(f"Agentic intent detection failed: {e}")
+            logger.error(f"AI intent detection failed: {e}")
             return self._fallback_detection(message)
     
     def generate_clarification(self, message: str, context: Optional[List[Dict]] = None) -> str:
@@ -114,22 +120,55 @@ class AIIntentDetector:
                "generate a blog post, or check the system status?")
 
     def _fallback_detection(self, message: str) -> IntentResult:
-        """Simple keyword-based fallback if agent fails."""
+        """Simple keyword-based fallback with AI-like reasoning."""
         msg = message.lower()
-        if any(w in msg for w in ["linkedin", "post to linkedin"]):
-            return IntentResult("linkedin_post", 0.6, self._extract_topic(message))
-        if any(w in msg for w in ["blog", "write blog", "crew"]):
-            return IntentResult("blog_generation", 0.6, self._extract_topic(message))
-        if any(w in msg for w in ["status", "health", "scheduler"]):
-            return IntentResult("status_check", 0.6)
-        return IntentResult("unclear", 0.3)
+        
+        # Enhanced pattern matching with reasoning
+        if any(phrase in msg for phrase in ["post this:", "share:", "linkedin post:", "just post"]):
+            topic = self._extract_topic(message)
+            return IntentResult("linkedin_direct_post", 0.9, topic, "Direct post pattern detected")
+        
+        if any(phrase in msg for phrase in ["linkedin", "post to linkedin"]):
+            topic = self._extract_topic(message)
+            return IntentResult("linkedin_post", 0.8, topic, "LinkedIn keyword detected")
+        
+        if any(phrase in msg for phrase in ["blog", "generate blog", "write blog", "create blog", "blog post"]):
+            topic = self._extract_topic(message)
+            return IntentResult("blog_generation", 0.8, topic, "Blog generation keyword detected")
+        
+        if any(phrase in msg for phrase in ["status", "health", "scheduler", "running"]):
+            return IntentResult("status_check", 0.8, None, "Status check keyword detected")
+        
+        # Default to general question
+        return IntentResult("general_question", 0.4, message.strip(), "No specific intent detected")
 
     def _extract_topic(self, message: str) -> Optional[str]:
-        """Rudimentary topic extraction."""
+        """Extract topic from message using multiple patterns."""
         m = message.lower()
-        for p in ["about ", "post ", "blog "]:
-            if p in m:
-                return message[m.find(p)+len(p):].strip()
+        
+        # Pattern matching for topic extraction
+        patterns = [
+            "about ",
+            "regarding ",
+            "on ",
+            "post ",
+            "blog ",
+            "generate ",
+            "write ",
+            "create "
+        ]
+        
+        for pattern in patterns:
+            if pattern in m:
+                start_idx = m.find(pattern) + len(pattern)
+                topic = message[start_idx:].strip()
+                # Remove common prefixes
+                for prefix in ["this:", "that:", "the ", "a "]:
+                    if topic.lower().startswith(prefix):
+                        topic = topic[len(prefix):].strip()
+                return topic if topic else None
+        
+        # If no pattern matches, return the whole message as topic
         return message.strip()
 
 
