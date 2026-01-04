@@ -9,17 +9,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv for fast package management
-RUN pip install uv
+# Copy requirements file first for caching
+COPY requirements.txt ./
 
-# Copy dependency files first for caching
-COPY pyproject.toml ./
-
-# Install dependencies using uv
-# --system installs into the system python, avoiding venv complexity inside docker
-RUN uv pip install --system -r pyproject.toml
-# Ensure schedule and requests are installed (if not in pyproject.toml yet)
-RUN uv pip install --system requests schedule crewai
+# Install dependencies using pip
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source code
 COPY . .
