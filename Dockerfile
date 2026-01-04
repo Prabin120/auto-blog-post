@@ -12,8 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy requirements file first for caching
 COPY requirements.txt ./
 
-# Install dependencies using pip
-RUN pip install --no-cache-dir -r requirements.txt
+# Upgrade pip and install dependencies with timeout settings
+RUN pip install --upgrade pip
+RUN pip install --no-cache-dir --timeout 300 --retries 3 -r requirements.txt
 
 # Copy source code
 COPY . .

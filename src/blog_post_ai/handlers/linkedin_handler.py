@@ -20,10 +20,48 @@ class LinkedInHandler:
         # Mapping of user_id to their current drafting state
         self.drafts: Dict[int, Dict] = {}
 
-    async def handle_request(self, update: Update, context: ContextTypes.DEFAULT_TYPE, topic: str, history: Optional[list] = None):
+    async def handle_request(self, update: Update, context: ContextTypes.DEFAULT_TYPE, topic: str, history: Optional[list] = None, direct_text: Optional[str] = None):
         """Processes a LinkedIn post request."""
         user_id = update.effective_user.id
         
+        if direct_text:
+            # User provided exact text - only check grammar
+            await update.message.reply_text("🔍 **Checking grammar and formatting...")
+            
+            # Simple grammar check (you can enhance this)
+            grammar_checked_text = await self._grammar_check(direct_text)
+            
+            self.drafts[user_id] = {
+                "topic": "Direct Post",
+                "draft": grammar_checked_text,
+                "original": direct_text
+            }
+            
+            # Show comparison if grammar was corrected
+            display_text = grammar_checked_text
+            if grammar_checked_text != direct_text:
+                display_text = f"📝 **Post (Grammar Corrected):**\n\n{grammar_checked_text}\n\n---\n💡 **Minor corrections made**"
+            else:
+                display_text = f"📝 **Post (Ready to Post):**\n\n{grammar_checked_text}\n\n✅ **No corrections needed**"
+            
+            keyboard = [
+                [
+                    InlineKeyboardButton("✅ Post Now", callback_data="li_approve"),
+                    InlineKeyboardButton("✏️ Edit", callback_data="li_edit")
+                ],
+                [InlineKeyboardButton("❌ Cancel", callback_data="li_cancel")]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await update.message.reply_text(
+                f"{display_text}\n\n"
+                "Would you like me to post this?",
+                reply_markup=reply_markup,
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Original AI generation flow
         # Format context from history
         context_str = "None"
         if history:
@@ -88,6 +126,32 @@ class LinkedInHandler:
         except Exception as e:
             logger.error(f"LinkedIn crew failed: {e}")
             await update.message.reply_text(f"❌ Failed to generate draft: {str(e)}")
+
+    async def _grammar_check(self, text: str) -> str:
+        """Simple grammar and formatting check."""
+        import re
+        
+        # Basic grammar fixes (you can enhance this with a proper grammar library)
+        corrected = text
+        
+        # Fix common spacing issues
+        corrected = re.sub(r'\s+', ' ', corrected)  # Multiple spaces to single
+        corrected = re.sub(r'\s+([,.!?])', r'\1', corrected)  # Space before punctuation
+        corrected = corrected.strip()
+        
+        # Ensure sentences start with capital letter
+        sentences = re.split(r'([.!?]+)', corrected)
+        for i in range(0, len(sentences)-1, 2):
+            if sentences[i].strip() and len(sentences[i]) > 1:
+                sentences[i] = sentences[i][0].upper() + sentences[i][1:]
+        
+        corrected = ''.join(sentences)
+        
+        # Add period at end if missing and it's not a question/exclamation
+        if corrected and corrected[-1] not in '.!?':
+            corrected += '.'
+            
+        return corrected
 
     async def handle_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE, session_data: Dict):
         """Handles button clicks for LinkedIn posts."""

@@ -107,6 +107,25 @@ class MasterBot:
         if intent_result.intent == "linkedin_post":
             await self.li_handler.handle_request(update, context, intent_result.topic or text, session["history"])
             
+        elif intent_result.intent == "linkedin_direct_post":
+            # Extract the post text from the message
+            post_text = text
+            # Remove common prefixes like "post this:", "share:", etc.
+            import re
+            patterns = [
+                r'(?i)post\s+(?:this)?[:\s]*(.+)',
+                r'(?i)share\s+(?:this)?[:\s]*(.+)',
+                r'(?i)linkedin\s+(?:post)?[:\s]*(.+)',
+                r'(?i)just\s+post[:\s]*(.+)',
+            ]
+            for pattern in patterns:
+                match = re.search(pattern, text)
+                if match:
+                    post_text = match.group(1).strip()
+                    break
+            
+            await self.li_handler.handle_request(update, context, "Direct Post", session["history"], direct_text=post_text)
+            
         elif intent_result.intent == "blog_generation":
             await self.blog_handler.handle_request(update, context, intent_result.topic or text)
             

@@ -20,7 +20,7 @@ class IntentResult:
 class AIIntentDetector:
     """AI-powered intent detection using an Orchestrator Agent."""
     
-    INTENTS = ["linkedin_post", "blog_generation", "status_check", "general_question", "unclear"]
+    INTENTS = ["linkedin_post", "linkedin_direct_post", "blog_generation", "status_check", "general_question", "unclear"]
     
     def __init__(self):
         pass  # Everything is handled via CrewAI/Agents
