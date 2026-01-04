@@ -20,7 +20,7 @@ class IntentResult:
 class AIIntentDetector:
     """AI-powered intent detection using an Orchestrator Agent."""
     
-    INTENTS = ["linkedin_post", "linkedin_direct_post", "blog_generation", "status_check", "general_question", "unclear"]
+    INTENTS = ["linkedin_post", "linkedin_direct_post", "blog_generation", "blog_upload", "status_check", "general_question", "unclear"]
     
     def __init__(self):
         pass  # Everything is handled via CrewAI/Agents
@@ -58,6 +58,7 @@ Available intents:
 - linkedin_post: User wants to create and post to LinkedIn
 - linkedin_direct_post: User provides exact text to post on LinkedIn  
 - blog_generation: User wants to generate a blog post
+- blog_upload: User wants to upload pending blog posts
 - status_check: User wants to check system status
 - general_question: General conversation or question
 - unclear: Intent is not clear
@@ -134,10 +135,13 @@ Return JSON format: {{"intent": "intent_name", "confidence": 0.9, "topic": "extr
         
         if any(phrase in msg for phrase in ["blog", "generate blog", "write blog", "create blog", "blog post"]):
             topic = self._extract_topic(message)
-            return IntentResult("blog_generation", 0.8, topic, "Blog generation keyword detected")
+            return IntentResult("blog_generation", 0.8, topic, "Blog generation request")
+        
+        if any(phrase in msg for phrase in ["upload", "upload blogs", "upload pending", "post blogs", "publish blogs"]):
+            return IntentResult("blog_upload", 0.9, None, "Blog upload request")
         
         if any(phrase in msg for phrase in ["status", "health", "scheduler", "running"]):
-            return IntentResult("status_check", 0.8, None, "Status check keyword detected")
+            return IntentResult("status_check", 0.8, None, "Status check request")
         
         # Default to general question
         return IntentResult("general_question", 0.4, message.strip(), "No specific intent detected")

@@ -15,7 +15,7 @@ from telegram.ext import (
 
 from .linkedin_manager import LinkedInManager
 from .ai_intent import get_intent_detector
-from .handlers import LinkedInHandler, BlogHandler, StatusHandler, GeneralHandler
+from .handlers import LinkedInHandler, BlogHandler, StatusHandler, GeneralHandler, UploadHandler
 from .tools.telegram_tool import handle_user_reply, get_pending_question
 
 # Configure logging
@@ -39,6 +39,7 @@ class MasterBot:
         # Initialize handlers
         self.li_handler = LinkedInHandler(self.linkedin_manager)
         self.blog_handler = BlogHandler()
+        self.upload_handler = UploadHandler()
         self.status_handler = StatusHandler()
         self.gen_handler = GeneralHandler()
         
@@ -128,6 +129,9 @@ class MasterBot:
             
         elif intent_result.intent == "blog_generation":
             await self.blog_handler.handle_request(update, context, intent_result.topic or text)
+            
+        elif intent_result.intent == "blog_upload":
+            await self.upload_handler.handle_request(update, context)
             
         elif intent_result.intent == "status_check":
             await self.status_handler.handle_request(update, context)

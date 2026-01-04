@@ -13,9 +13,9 @@ class BlogHandler:
         """Triggers the blog generation process."""
         try:
             await update.message.reply_text(
-                f"🎬 **Starting blog generation for:** {topic}\n\n"
+                f"Starting blog generation for: {topic}\n\n"
                 "This will take a few minutes as I coordinate my research and writing agents. "
-                "I'll notify you once it's ready! 🤖"
+                "I'll notify you once it's ready!"
             )
         except Exception as e:
             logger.error(f"Failed to send initial message: {e}")
@@ -108,7 +108,8 @@ class BlogHandler:
                     # Send completion notification
                     try:
                         from ..notifications import send_telegram_message
-                        send_telegram_message(f"✅ **Blog Generation Complete!**\n\nGenerated {len(topics)} blog posts about '{topic}'.\n\nCheck the 'blog-posts' folder for the results.")
+                        message = f"Blog Generation Complete!\n\nGenerated {len(topics)} blog posts about '{topic}'.\n\nCheck the 'blog-posts' folder for the results."
+                        send_telegram_message(message)
                     except Exception as e:
                         logger.error(f"Failed to send completion notification: {e}")
                     
@@ -116,7 +117,8 @@ class BlogHandler:
                     logger.error(f"Blog generation failed: {e}")
                     try:
                         from ..notifications import send_telegram_message
-                        send_telegram_message(f"❌ **Blog Generation Failed**\n\nError: {str(e)}")
+                        message = f"Blog Generation Failed\n\nError: {str(e)}"
+                        send_telegram_message(message)
                     except Exception as e2:
                         logger.error(f"Failed to send error notification: {e2}")
             
