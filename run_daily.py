@@ -95,10 +95,12 @@ if __name__ == "__main__":
     # Schedule Job
     # Default to 08:00 AM every day. 
     # Can be configured via env var in future if needed.
+    # For testing: run every 2 minutes
+    # schedule.every(2).minutes.do(job)
     schedule.every().day.at("08:00").do(job)
     
-    logger.info("🚀 Scheduler Initialized. Waiting for 08:00 AM trigger...")
-    send_telegram_message("✅ **SEO Agent Scheduler Online**\nWaiting for next scheduled run at 08:00 AM.")
+    logger.info("🚀 Scheduler Initialized. Waiting for 08:00 AM...")
+    send_telegram_message("✅ **SEO Agent Scheduler Online**\nWaiting for 08:00 AM...")
 
     # Loop
     while True:
