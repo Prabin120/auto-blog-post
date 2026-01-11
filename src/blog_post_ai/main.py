@@ -4,7 +4,10 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 from .crew import BlogPostAi
+from .linkedin_manager import LinkedInManager
 from .master_bot import run_master_bot
+import os
+import json
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
@@ -105,9 +108,50 @@ def run():
             json_data = robust_json_parse(raw_output)
             
             if json_data:
+                # 1. Force status to published
+                json_data['status'] = 'published'
+                
                 with open(filename, 'w', encoding='utf-8') as f:
                     json.dump(json_data, f, indent=2, ensure_ascii=False)
                 print(f"Saved: {filename}")
+
+                # 2. LinkedIn Automation
+                try:
+                    blog_slug = json_data.get('slug', '')
+                    blog_url = f"https://apticode.in/blogs/{blog_slug}"
+                    blog_title = json_data.get('title', sub_topic)
+                    
+                    print(f"Drafting LinkedIn post for: {blog_title}...")
+                    
+                    # Generate the post content
+                    li_inputs = {
+                        "topic": f"{blog_title}",
+                        "context": f"Summary: {str(json_data.get('content', ''))[:300]}...\n\nRead full article at: {blog_url}\n\nNOTE: Ensure the generated post typically encourages clicking the link."
+                    }
+                    
+                    li_result = BlogPostAi().linkedin_crew().kickoff(inputs=li_inputs)
+                    li_draft = str(li_result)
+                    
+                    print(f"LinkedIn Draft Generated:\n{li_draft[:100]}...")
+
+                    # 3. Publish to LinkedIn
+                    token = os.getenv("LINKEDIN_ACCESS_TOKEN")
+                    sub = os.getenv("LINKEDIN_USER_SUB")
+                    
+                    if token and sub:
+                        print("Publishing to LinkedIn...")
+                        manager = LinkedInManager()
+                        post_url = manager.create_post(li_draft, token, sub)
+                        if post_url:
+                            print(f"✅ Successfully posted to LinkedIn: {post_url}")
+                        else:
+                            print("❌ Failed to publish to LinkedIn (check logs).")
+                    else:
+                        print("⚠️ Skipping LinkedIn publish: Missing LINKEDIN_ACCESS_TOKEN or LINKEDIN_USER_SUB.")
+                        
+                except Exception as e:
+                    print(f"❌ Error in LinkedIn automation: {e}")
+
             else:
                 print(f"Error: Could not parse JSON for {sub_topic}. Saving raw output.")
                 with open(filename.with_suffix('.txt'), 'w', encoding='utf-8') as f:

@@ -165,18 +165,31 @@ linkedin_post_task:
     Base the post ENTIRELY on the content found at that URL.
     
     Guidelines:
-    1. **Hook**: Start with a strong first sentence that grabs attention.
-    2. **Context**: Briefly explain why this topic matters right now.
-    3. **Value**: Provide 3-4 bulleted bullet points of value or insights.
-    4. **Formatting**: Use plenty of white space between paragraphs for readability. 
-       Do not use excessive emojis, but use them strategically to draw attention.
-    5. **Call to Action**: End with a question or a clear call-to-action to 
-       encourage comments. If a URL was provided, encourage users to click the link 
-       (the link will be attached by the platform, but you can mention "Link in comments" or similar).
-    6. **Hashtags**: Include 3-5 relevant hashtags at the bottom.
+    1. **The Hook (CRITICAL)**: Start with a "Pattern Interrupt". 
+       - Options: A contrarian opinion ("Stop doing X"), a surprising stat, or a "How I..." story.
+       - NEVER start with "I'm excited to announce" or "Check out this article".
     
-    If you are unsure about any specific technical details of the topic, 
-    use the 'ask_user_for_verification' tool to get clarification from the user.
+    2. **Storytelling Structure**:
+       - Setup: The problem or the "old way".
+       - Pivot: The insight or "new way" (from the content).
+       - Payoff: The result or specific value.
+    
+    3. **"Broetry" Formatting**:
+       - First 3 lines must be single sentences separated by double newlines.
+       - Use plenty of white space. Big blocks of text will be ignored.
+       - Use bullet points for the core value insights.
+    
+    4. **Tone**: 
+       - Conversational, authoritative, and slightly provocative. 
+       - Write like a top tech influencer (e.g., Gergely Orosz, not a corporate PR account).
+       - NO corporate jargon.
+    
+    5. **Call to Action**: End with a specific question to drive comments. 
+       - *Then* add: "👇 Link to full deep-dive in the comments." (or similar).
+    
+    6. **Hashtags**: 3-5 relevant hashtags at the very bottom.
+    
+    If you are unsure about any specific technical details, verify with the user.
   expected_output: >
     The draft LinkedIn post content (plain text with markdown for bolding/bullet points).
   agent: linkedin_manager
