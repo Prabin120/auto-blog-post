@@ -160,6 +160,10 @@ linkedin_post_task:
     Context from ongoing conversation:
     {context}
     
+    If the topic contains a URL (e.g., 'http...' or 'www...'), use the 
+    'ScrapeWebsiteTool' to read the content of that page. 
+    Base the post ENTIRELY on the content found at that URL.
+    
     Guidelines:
     1. **Hook**: Start with a strong first sentence that grabs attention.
     2. **Context**: Briefly explain why this topic matters right now.
@@ -167,7 +171,8 @@ linkedin_post_task:
     4. **Formatting**: Use plenty of white space between paragraphs for readability. 
        Do not use excessive emojis, but use them strategically to draw attention.
     5. **Call to Action**: End with a question or a clear call-to-action to 
-       encourage comments.
+       encourage comments. If a URL was provided, encourage users to click the link 
+       (the link will be attached by the platform, but you can mention "Link in comments" or similar).
     6. **Hashtags**: Include 3-5 relevant hashtags at the bottom.
     
     If you are unsure about any specific technical details of the topic, 

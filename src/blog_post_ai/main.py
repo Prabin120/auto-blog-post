@@ -62,55 +62,56 @@ def run():
             }
             
             # Run the content crew for this specific topic
-            # We use a fresh instance to ensure clean state if needed, though CrewAI handles this usually.
             result = BlogPostAi().content_crew().kickoff(inputs=inputs_content)
             
             # Save the result
             slug = sub_topic.lower().replace(" ", "-").replace("/", "").replace(":", "")[:50]
             filename = output_dir / f"{slug}.json"
             
-            # The result from CrewAI with output_pydantic is typically the Pydantic object itself
-            # or a CrewOutput object where the output is the Pydantic object.
+            # Robust JSON parsing
+            raw_output = result.raw if hasattr(result, 'raw') else str(result)
             
-            # CrewAI 0.x/1.x behavior: result is CrewOutput. result.pydantic or result.raw might hold it.
-            # If it's the direct object:
-            
-            final_data = result.pydantic if hasattr(result, 'pydantic') and result.pydantic else result
-            
-            # If it's still a CrewOutput but pydantic wasn't set (unlikely with output_pydantic), check raw
-            if hasattr(final_data, 'raw'): 
-                final_data = final_data.raw
+            def robust_json_parse(text):
+                import json
+                import re
+                
+                # 1. Remove markdown code fences
+                text = re.sub(r'^```(?:json)?\s*', '', text, flags=re.MULTILINE)
+                text = re.sub(r'\s*```$', '', text, flags=re.MULTILINE)
+                text = text.strip()
+                
+                try:
+                    return json.loads(text)
+                except json.JSONDecodeError:
+                    # 2. Try to fix unescaped newlines within strings
+                    # This is common in LLM-generated JSON
+                    try:
+                        # Find all string values and escape their newlines
+                        # A bit risky but often works for simple JSON
+                        fixed_text = re.sub(r'(": ")(.*?)("[,}\n])', 
+                                           lambda m: m.group(1) + m.group(2).replace('\n', '\\n').replace('\r', '\\r') + m.group(3), 
+                                           text, flags=re.DOTALL)
+                        return json.loads(fixed_text)
+                    except:
+                        # 3. Last ditch: try to extract anything between { and }
+                        match = re.search(r'(\{.*\})', text, re.DOTALL)
+                        if match:
+                            try:
+                                return json.loads(match.group(1))
+                            except:
+                                pass
+                return None
 
-            # If we got the Pydantic model, we can dump it directly
-            if hasattr(final_data, 'model_dump_json'):
-                json_str = final_data.model_dump_json(indent=2)
-                with open(filename, 'w', encoding='utf-8') as f:
-                    f.write(json_str)
-            elif hasattr(final_data, 'json'): # Pydantic v1
-                json_str = final_data.json(indent=2)
-                with open(filename, 'w', encoding='utf-8') as f:
-                    f.write(json_str)
-            else:
-                 # Fallback to previous string parsing if something went wrong and we got a string
-                 raw_output = str(final_data)
-                 # Remove markdown logic if present
-                 if "```json" in raw_output:
-                     raw_output = raw_output.split("```json")[1]
-                 if "```" in raw_output:
-                     raw_output = raw_output.split("```")[0]
-                 
-                 raw_output = raw_output.strip()
-                 
-                 try:
-                    import json
-                    json_data = json.loads(raw_output)
-                    with open(filename, 'w', encoding='utf-8') as f:
-                        json.dump(json_data, f, indent=2, ensure_ascii=False)
-                 except:
-                    with open(filename, 'w', encoding='utf-8') as f:
-                        f.write(raw_output)
+            json_data = robust_json_parse(raw_output)
             
-            print(f"Saved: {filename}")
+            if json_data:
+                with open(filename, 'w', encoding='utf-8') as f:
+                    json.dump(json_data, f, indent=2, ensure_ascii=False)
+                print(f"Saved: {filename}")
+            else:
+                print(f"Error: Could not parse JSON for {sub_topic}. Saving raw output.")
+                with open(filename.with_suffix('.txt'), 'w', encoding='utf-8') as f:
+                    f.write(raw_output)
 
         print("\n\n########################")
         print("## ALL BLOG POSTS GENERATED ##")

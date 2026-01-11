@@ -72,6 +72,11 @@ class LinkedInHandler:
 
         await update.message.reply_text(f"🤖 **Drafting LinkedIn post about:** {topic}...")
         
+        # Check if topic looks like a URL
+        if "http" in topic or "www." in topic or ".com" in topic or ".in" in topic:
+             topic = f"The article at this URL: {topic}"
+             context_str += "\nNOTE: The user has provided a specific URL. Scrape it and use its content."
+        
         # We need to run the crew in a separate thread because it's blocking
         # but for now, we'll run it and await a wrapper.
         # In a real app, use an async task queue.

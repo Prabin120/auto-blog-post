@@ -2,7 +2,7 @@ from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
-from crewai_tools import SerperDevTool
+from crewai_tools import SerperDevTool, ScrapeWebsiteTool
 import dotenv, os
 from pathlib import Path
 from .models import BlogPost
@@ -37,7 +37,7 @@ writing_llm = LLM(
     temperature=0.7
 )
 html_stylist_llm = LLM(
-    model=mimo_v2_flash_model,
+    model=llama_model,
     api_key=os.getenv("OPENROUTER_API_KEY"),
     temperature=0.7
 )
@@ -80,6 +80,7 @@ class BlogPostAi():
             config=self.agents_config['linkedin_manager'], # type: ignore[index]
             verbose=True,
             llm=writing_llm,
+            tools=[ScrapeWebsiteTool()]
             # Tools added dynamically in handler with user_id
         )
 
@@ -108,7 +109,6 @@ class BlogPostAi():
     def styling_task(self) -> Task:
         return Task(
             config=self.tasks_config['styling_task'], # type: ignore[index]
-            output_pydantic=BlogPost,
             output_file='blogs.json'
         )
 
