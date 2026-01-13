@@ -8,6 +8,9 @@ from .linkedin_manager import LinkedInManager
 from .master_bot import run_master_bot
 import os
 import json
+from dotenv import load_dotenv
+
+load_dotenv()
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
@@ -137,6 +140,8 @@ def run():
                     # 3. Publish to LinkedIn
                     token = os.getenv("LINKEDIN_ACCESS_TOKEN")
                     sub = os.getenv("LINKEDIN_USER_SUB")
+                    
+                    print(f"Checking LinkedIn credentials (Token: {'set' if token else 'missing'}, Sub: {'set' if sub else 'missing'})...")
                     
                     if token and sub:
                         print("Publishing to LinkedIn...")

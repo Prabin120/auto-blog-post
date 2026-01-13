@@ -12,6 +12,9 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from blog_post_ai.notifications import send_telegram_message
 
 # Configure logging
@@ -52,7 +55,7 @@ def job():
             send_telegram_message(f"❌ **Crew Execution Failed**\nLogs:\n```\n{result.stderr[-400:]}\n```")
             return
             
-        logger.info("Crew execution completed.")
+        logger.info(f"Crew execution completed. Output:\n{result.stdout}")
         
         # 2. Run Upload
         logger.info("Running Upload Script...")

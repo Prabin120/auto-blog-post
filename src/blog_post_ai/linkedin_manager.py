@@ -15,7 +15,7 @@ class LinkedInManager:
         self.redirect_uri = os.getenv("LINKEDIN_REDIRECT_URI", "http://localhost:8080/callback")
         
         if not self.client_id or not self.client_secret:
-            raise ValueError("LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET must be set in environment variables")
+            logger.warning("LINKEDIN_CLIENT_ID or LINKEDIN_CLIENT_SECRET not set. Authentication features will be disabled, but posting via token will still work.")
         
         self.auth_url = "https://www.linkedin.com/oauth/v2/authorization"
         self.token_url = "https://www.linkedin.com/oauth/v2/accessToken"
@@ -73,6 +73,8 @@ class LinkedInManager:
             
         except Exception as e:
             logger.error(f"Failed to get access token: {e}")
+            if hasattr(e, 'response') and e.response is not None:
+                logger.error(f"Response: {e.response.text}")
             return None
     
     def get_user_profile(self, access_token: str) -> Optional[Dict]:

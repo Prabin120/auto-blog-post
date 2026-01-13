@@ -63,10 +63,23 @@ class MasterBot:
             "• 'Post to LinkedIn about X'\n"
             "• 'Write a blog about Y'\n"
             "• 'What's the status of the scheduler?'\n"
-            "• Or ask me general questions about SEO and AI.\n\n"
+            "• Use /auth to link your LinkedIn account.\n\n"
             "How can I help you today?"
         )
         await update.message.reply_text(welcome, parse_mode='Markdown')
+
+    async def auth(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Generates LinkedIn Auth URL."""
+        auth_url = self.linkedin_manager.get_auth_url()
+        instructions = (
+            "🔗 **LinkedIn Authentication**\n\n"
+            "1. Click the link below and log in.\n"
+            "2. You will be redirected to a 'localhost' page that fails to load.\n"
+            "3. **Copy the code** from the URL (e.g., `?code=AQ...`).\n"
+            "4. Send the code back to me here.\n\n"
+            f"[Login to LinkedIn]({auth_url})"
+        )
+        await update.message.reply_text(instructions, parse_mode='Markdown')
 
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -77,6 +90,39 @@ class MasterBot:
         if handle_user_reply(user_id, text):
             # The tool logic already handled setting the event
             await update.message.reply_text("✅ Input received. Processing...")
+            return
+
+        # 1.5 Check if this looks like a LinkedIn Auth Code (usually starts with AQ)
+        if len(text) > 20 and (text.startswith("AQ") or "code=" in text):
+            code = text.split("code=")[1].split("&")[0] if "code=" in text else text
+            await update.message.reply_text("🔄 Exchanging code for token...")
+            
+            # Using a try/except to capture specific error messages from the manager
+            try:
+                token = self.linkedin_manager.get_access_token(code)
+                if token:
+                    profile = self.linkedin_manager.get_user_profile(token)
+                    sub = profile.get('sub') if profile else None
+                    
+                    if sub:
+                        success_msg = (
+                            "✅ **Authentication Successful!**\n\n"
+                            "Add these to your `.env` file on the VM:\n\n"
+                            f"`LINKEDIN_ACCESS_TOKEN={token}`\n\n"
+                            f"`LINKEDIN_USER_SUB={sub}`\n\n"
+                            "Restart your supervisor after adding them."
+                        )
+                        await update.message.reply_text(success_msg, parse_mode='Markdown')
+                        # Update session
+                        session["access_token"] = token
+                        session["linkedin_sub"] = sub
+                        return
+                    else:
+                        await update.message.reply_text("❌ Token obtained, but failed to retrieve user profile (sub ID). Check logs.")
+                else:
+                    await update.message.reply_text("❌ Failed to exchange code for token. This usually happens if the code is expired or the Redirect URI doesn't match your LinkedIn App settings.")
+            except Exception as e:
+                await update.message.reply_text(f"❌ Error during exchange: {str(e)}")
             return
 
         # 2. Check if user is in a specific interactive state (like editing)
@@ -178,6 +224,7 @@ class MasterBot:
         application = Application.builder().token(self.token).build()
         
         application.add_handler(CommandHandler("start", self.start))
+        application.add_handler(CommandHandler("auth", self.auth))
         application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
         application.add_handler(CallbackQueryHandler(self.handle_callback))
         

@@ -7,6 +7,9 @@ import logging
 # Add src to path so blog_post_ai can be imported
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from blog_post_ai.master_bot import run_master_bot
 
 # Mock run_daily runner to avoid duplicate loop logic if necessary, 
