@@ -19,25 +19,24 @@ if not os.getenv("SERPER_API_KEY"):
 # OpenRouter Free Models - Verified Alternatives (Dec 2025)
 # 1. deepseek/deepseek-r1:free - Strong reasoning, good for research.
 # 2. meta-llama/llama-3.3-70b-instruct:free - High quality prose.
-deepseek_model = "openrouter/tngtech/deepseek-r1t2-chimera:free"
-llama_model = "openrouter/meta-llama/llama-3.3-70b-instruct:free"
-mimo_v2_flash_model = "openrouter/xiaomi/mimo-v2-flash:free"
+default_model = "openrouter/google/gemini-2.0-flash-exp:free"
+model_name = os.getenv("MODEL", default_model)
 
 # Distributing load:
 # - Research & Styling: DeepSeek R1 (Reasoning focused)
 # - Writing: Llama 3.3 70B (High quality prose)
 research_llm = LLM(
-    model=mimo_v2_flash_model,
+    model=model_name,
     api_key=os.getenv("OPENROUTER_API_KEY"),
     temperature=0.7
 )
 writing_llm = LLM(
-    model=mimo_v2_flash_model,
+    model=model_name,
     api_key=os.getenv("OPENROUTER_API_KEY"),
     temperature=0.7
 )
 html_stylist_llm = LLM(
-    model=llama_model,
+    model=model_name,
     api_key=os.getenv("OPENROUTER_API_KEY"),
     temperature=0.7
 )

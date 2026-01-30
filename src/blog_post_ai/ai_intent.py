@@ -44,7 +44,7 @@ class AIIntentDetector:
             
             # Initialize LLM
             llm = LLM(
-                model="openrouter/xiaomi/mimo-v2-flash:free",
+                model=os.getenv("MODEL", "openrouter/google/gemini-2.0-flash-exp:free"),
                 api_key=os.getenv("OPENROUTER_API_KEY"),
                 temperature=0.1  # Low temperature for consistent results
             )
