@@ -1,54 +1,101 @@
-# BlogPostAi Crew
+# auto-blog-post
 
-Welcome to the BlogPostAi Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+Autonomous multi-agent blogging and publishing workflow powered by **CrewAI**, **LiteLLM**, **Telegram Bot controls**, **LinkedIn integration**, **FastAPI**, and **Docker**.
 
-## Installation
+> Built to research topics, draft structured articles, manage publishing queues, and operate daily via Telegram commands or scheduled runs.
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10--3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/Package%20Manager-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 
-First, if you haven't already, install uv:
+---
 
-```bash
-pip install uv
+## Key Features
+
+- **Multi-Agent CrewAI Pipeline** (`src/blog_post_ai/crew.py`, `config/`) — configurable agents and tasks using CrewAI (`crewai[google-genai,tools]`) and LiteLLM.
+- **Telegram Master Bot** (`src/blog_post_ai/master_bot.py`, `ai_intent.py`, `notifications.py`, `handlers/`) — trigger runs, inspect status, and receive notifications remotely.
+- **Scheduled Daily Execution** (`run_daily.py`, `supervisor.py`) — automated scheduling with process supervision.
+- **Blog Queue & Publishing** (`blogs.json`, `blog-posts/`, `uploaded-blogs/`, `upload_blogs.py`) — tracks generated vs. uploaded articles.
+- **LinkedIn Integration** (`src/blog_post_ai/linkedin_manager.py`, `get_linkedin_keys.py`) — env-configured LinkedIn token helper and post manager.
+- **Containerized Setup** (`Dockerfile`, `docker-compose.yml`) — reproducible deployment with `uv`.
+
+---
+
+## Project Structure
+
+```text
+auto-blog-post/
+├── src/blog_post_ai/
+│   ├── config/              # Agent & task YAML configs
+│   ├── handlers/            # Telegram bot command handlers
+│   ├── tools/               # Custom agent tools
+│   ├── crew.py              # CrewAI orchestration
+│   ├── main.py              # Crew entrypoints (run/train/replay/test)
+│   ├── master_bot.py        # Telegram master bot entrypoint
+│   ├── ai_intent.py         # Intent parsing for bot commands
+│   ├── linkedin_manager.py  # LinkedIn publishing helper
+│   ├── notifications.py     # Notification delivery
+│   └── models.py            # Pydantic models
+├── run_daily.py             # Daily scheduler
+├── supervisor.py            # Runtime supervisor
+├── upload_blogs.py          # Blog upload runner
+├── get_linkedin_keys.py     # LinkedIn OAuth/env helper
+├── blogs.json               # Blog metadata & status tracking
+├── blog-posts/              # Generated drafts
+├── uploaded-blogs/          # Uploaded archive
+├── knowledge/               # Supporting knowledge files
+├── Dockerfile
+├── docker-compose.yml
+└── pyproject.toml
 ```
 
-Next, navigate to your project directory and install the dependencies:
+---
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
-### Customizing
+## Quick Start
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
+### Prerequisites
 
-- Modify `src/blog_post_ai/config/agents.yaml` to define your agents
-- Modify `src/blog_post_ai/config/tasks.yaml` to define your tasks
-- Modify `src/blog_post_ai/crew.py` to add your own logic, tools and specific args
-- Modify `src/blog_post_ai/main.py` to add custom inputs for your agents and tasks
+- Python `>=3.10,<3.14`
+- [`uv`](https://docs.astral.sh/uv/) (recommended) or Docker Compose
+- Environment variables configured in a local `.env` file (never commit `.env`): LLM API key(s) for LiteLLM / Google GenAI, Telegram bot token (if using `bot`), and LinkedIn OAuth variables (if using LinkedIn publishing).
 
-## Running the Project
-
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
+### Run Locally with `uv`
 
 ```bash
-$ crewai run
+git clone https://github.com/Prabin120/auto-blog-post.git
+cd auto-blog-post
+
+# Install dependencies
+uv sync
+
+# Run the CrewAI blog pipeline
+uv run run_crew
+
+# Start the Telegram master bot
+uv run bot
+
+# Or run the scheduled daily workflow
+uv run python run_daily.py
 ```
 
-This command initializes the blog-post-ai Crew, assembling the agents and assigning them tasks as defined in your configuration.
+### Run with Docker Compose
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+```bash
+docker compose up --build -d
+```
 
-## Understanding Your Crew
+---
 
-The blog-post-ai Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+## Want to Build Production AI Agents Like This?
 
-## Support
+- **Portfolio:** [prabin-sharma-portfolio.vercel.app](https://prabin-sharma-portfolio.vercel.app/)
+- **Book a 1:1 / Consulting Call:** [topmate.io/prabin_sharma10](https://topmate.io/prabin_sharma10)
+- **Claude Certified Architect Exam Prep:** [topmate.io/prabin_sharma10/2481091](https://topmate.io/prabin_sharma10/2481091)
+- **More Projects:** [company-os](https://github.com/Prabin120/company-os) · [browser-buddy](https://github.com/Prabin120/browser-buddy) · [knowledge-hub-backend](https://github.com/Prabin120/knowledge-hub-backend)
 
-For support, questions, or feedback regarding the BlogPostAi Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
+---
 
-Let's create wonders together with the power and simplicity of crewAI.
+## License
+
+Licensed under the [MIT License](LICENSE) — © 2026 [Prabin Sharma](https://github.com/Prabin120).
